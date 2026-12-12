@@ -2,14 +2,25 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "backgroundColor": "#2B2520",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.mobile",
-      "predictiveBackGestureEnabled": false
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "app.snitchword",
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ]
     },
     "experiments": {
       "reactCompiler": true,
@@ -19,7 +30,7 @@
     "ios": {
       "icon": "./assets/expo.icon"
     },
-    "name": "Mobile",
+    "name": "Snitchword",
     "orientation": "portrait",
     "plugins": [
       [
@@ -30,25 +41,36 @@
         }
       ],
       "expo-router",
+      "expo-status-bar",
+      "expo-font",
       [
         "expo-splash-screen",
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 120
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#2B2520"
         }
       ],
-      "expo-status-bar",
-      "expo-font"
+      [
+        "expo-notifications",
+        {
+          "color": "#B8321A",
+          "icon": "./assets/images/notification-icon.png"
+        }
+      ],
+      "expo-secure-store",
+      "./plugins/release-signing"
     ],
-    "scheme": "mobile",
-    "slug": "mobile",
-    "userInterfaceStyle": "automatic",
+    "scheme": "snitchword",
+    "slug": "snitchword",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
-    }
+    },
+    "version": "0.1.0",
+    "backgroundColor": "#2B2520"
   }
 }

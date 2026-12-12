@@ -183,6 +183,7 @@ async function onUsed(env: Env, c: Canary) {
     cluster: c.cluster,
     spot: c.spot,
     canary: c.address,
+    taker: u.takers[0] ?? null,
     fundedAt: c.fundedAt ?? null,
     sig: u.sig,
     blockTime: u.blockTime,
@@ -206,6 +207,7 @@ export type Proof = {
   cluster: Cluster;
   spot: Spot;
   canary: string;
+  taker: string | null;
   fundedAt: string | null;
   sig: string;
   blockTime: number | null;
