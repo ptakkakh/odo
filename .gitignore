@@ -16,3 +16,4 @@ apps/mobile/android/
 apps/mobile/ios/
 apps/mobile/.expo/
 release/
+*.log
