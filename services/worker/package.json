@@ -1,0 +1,28 @@
+{
+  "name": "@snitchword/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker between the Snitchword app and the outside: CoinGecko, RPC, sign-in, canaries, alarms, the devnet judge demo.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
+    "@solana-program/compute-budget": "^0.20.0",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261203.1",
+    "@types/node": "^24.19.4",
+    "typescript": "~6.0.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.171.0"
+  }
+}
