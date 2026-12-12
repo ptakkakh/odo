@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking'
 import { Attribution, Button, Card, H1, H2, Muted, P, Screen } from '@/snitch/ui'
 import { useWallet } from '@/snitch/wallet'
 
-const REPO = 'https://github.com/snitchword/snitchword'
+const REPO = 'https://github.com/ptakkakh/snitchword'
 
 export default function About() {
   const w = useWallet()
