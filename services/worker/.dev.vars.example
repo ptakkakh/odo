@@ -1,0 +1,14 @@
+# Copy to .dev.vars (git ignores it) for `npm run dev`. In production each of
+# these is a secret: `npx wrangler secret put NAME`.
+COINGECKO_API_KEY=
+SESSION_SECRET=
+RPC_MAINNET=
+# Not api.devnet.solana.com: it refuses Worker requests. Use a Helius devnet URL.
+RPC_DEVNET=
+# 64-byte secret keys as JSON arrays (node ../../scripts/keygen.mjs keys/relayer-*.json)
+RELAYER_KEY=
+DEVNET_RELAYER_KEY=
+# Optional
+HELIUS_WEBHOOK_SECRET=
+ADMIN_SECRET=
+FCM_SERVICE_ACCOUNT=

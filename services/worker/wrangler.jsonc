@@ -1,0 +1,26 @@
+// Deploy: `npx wrangler deploy`. The KV namespaces exist; the secrets
+// (README, Worker) are set with `wrangler secret put`, never in this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snitchword-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // Every minute: fund due canaries, check watched canaries; every 10th minute, the CoinGecko credit governor.
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "CG_BASE": "https://pro-api.coingecko.com/api/v3",
+    "SIWS_DOMAIN": "snitchword.app"
+  },
+  "ratelimits": [
+    { "name": "RATE_CG", "namespace_id": "2001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RATE_RPC", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RATE_AUTH", "namespace_id": "2003", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RATE_CANARY", "namespace_id": "2004", "simple": { "limit": 40, "period": 60 } },
+    { "name": "RATE_JUDGE", "namespace_id": "2005", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "615aefbd52bb49dc912fc974efdc1fcd" },
+    { "binding": "STATE", "id": "2d671aef1ac64344bd85306abdb3ff1d" }
+  ]
+}
