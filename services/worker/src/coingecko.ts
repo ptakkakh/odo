@@ -5,7 +5,7 @@ import type { Env } from './env';
 import { HttpError, json } from './http';
 
 const B58 = '[1-9A-HJ-NP-Za-km-z]{32,44}';
-const ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/;
+const ISO = /^(\d{10}|\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?)$/;
 const INT = (max: number) => (v: string) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= max;
 const NUM = (v: string) => /^\d+(\.\d+)?$/.test(v);
 const re = (r: RegExp) => (v: string) => r.test(v);

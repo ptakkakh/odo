@@ -13,7 +13,11 @@ import { C, F } from '@/snitch/theme'
 import { Attribution, Button, Card, ErrorBox, H1, Hero, Muted, P, Screen } from '@/snitch/ui'
 
 type List<T> = { data: { attributes: T }[] }
-const since = () => new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
+// CoinGecko wants from and to together, at most 30 days apart, never in the future.
+const since = () => {
+  const to = Math.floor(Date.now() / 60_000) * 60 - 60
+  return `${to - 30 * 86_400 + 60}&to=${to}`
+}
 
 export default function Taker() {
   const params = useLocalSearchParams<{ address: string; cluster?: string; sig?: string }>()

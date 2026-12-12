@@ -15,7 +15,11 @@ import { useWallet } from '@/snitch/wallet'
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 type List<T> = { data: { attributes: T }[] }
 
-const since = () => new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
+// CoinGecko wants from and to together, at most 30 days apart, never in the future.
+const since = () => {
+  const to = Math.floor(Date.now() / 60_000) * 60 - 60
+  return `${to - 30 * 86_400 + 60}&to=${to}`
+}
 
 export default function Check() {
   const w = useWallet()
