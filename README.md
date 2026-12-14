@@ -4,9 +4,10 @@
 <p align="center"><b>An early warning for your Solana wallet.</b><br>
 Place a decoy backup. Get an alert when someone signs with it. Review a rescue plan using CoinGecko data.</p>
 <p align="center">
-  <a href="#try-the-devnet-rehearsal">Try the rehearsal</a> ·
+  <a href="#what-it-looks-like">Try the rehearsal</a> ·
   <a href="#how-coingecko-api-is-used">CoinGecko data</a> ·
-  <a href="#how-solana-mobile-is-used">Solana Mobile</a> ·
+  <a href="#how-solana-is-used">Solana Mobile</a> ·
+  <a href="#how-odo-decides">Decision rules</a> ·
   <a href="#what-it-did-on-devnet">On-chain proof</a> ·
   <a href="#run-it-locally">Run it locally</a> ·
   <a href="https://github.com/ptakkakh/odo/releases">Releases</a>
@@ -19,16 +20,14 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-FFD128?style=for-the-badge" alt="MIT License"></a>
 </p>
 
-## Try the Devnet rehearsal
+## What it looks like
 
 1. Build the Android app locally and open it on a device with a Mobile Wallet Adapter wallet. On an emulator, use [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet).
 2. Choose **Try the demo** in the menu and connect the test wallet.
 3. Start the demo. The Worker funds a test decoy on Devnet, then signs a transaction with it so Odo can show the alert.
 4. Open **Review rehearsal plan**. The balances are read-only CoinGecko data from a sample Mainnet address. Confirming the rehearsal transfers Devnet SOL to the demo safe wallet.
 
-## What it did on Devnet
-
-Live table: `GET https://snitchword-worker.tellslip-worker.workers.dev/v1/proof`
+## What it did on devnet
 
 | No. | Network | Event | Signature | Detected after |
 |---|---|---|---|---|
@@ -58,16 +57,6 @@ flowchart TD
   E --> F[Sign in your wallet]
 ```
 
-
-**Problem.** People keep seed phrase backups where malware and account takeovers reach them.
-Phrase-reading malware has been downloaded hundreds of thousands of times. Once a thief has
-the phrase, no transaction scanner helps: the thief signs his own transactions.
-
-**Insight.** A thief can't tell a fake backup from a real one until he uses it, and using it
-means signing with that key. That signature is the alarm. It is a canary trap, the same idea
-as honeytokens in enterprise security, moved onto a phone.
-
-**How it works.**
 
 1. **Where is your seed phrase written down?** Your answer chooses the hiding spot and
    records whether your real phrase was there, which is what makes **Move to safety**
@@ -131,7 +120,7 @@ CoinGecko-derived numbers are shown live in the app only. The public registry fe
 balance changes. Indexing delay is undocumented. Responses captured on 12 Dec 2026 are in
 `fixtures/`.
 
-## How Solana Mobile is used
+## How Solana is used
 
 | Piece | Where | What it does |
 |---|---|---|
@@ -143,7 +132,7 @@ balance changes. Indexing delay is undocumented. Responses captured on 12 Dec 20
 | Notifications | `src/snitch/notify.ts` | `alarms` channel with maximum importance, visible on the lock screen |
 | Permissions | `app.json` | Only `POST_NOTIFICATIONS` and `VIBRATE`; camera, media, storage and overlay permissions are blocked explicitly |
 
-## Security model
+## How Odo decides
 
 > Odo never asks for your seed phrase and holds no keys. Even if our server is
 > hacked, it cannot choose where your money goes: the evacuation is built on your phone,
@@ -180,20 +169,11 @@ cd services/worker && npm test     # 14 tests
 cd apps/mobile && npx vitest run   # 20 tests
 ```
 
-## What is real and what is simplified
-
-| Real | Simplified |
-|---|---|
-| Canary wallets, funding, theft and detection on chain (devnet in judge mode; mainnet path deployed) | Judge mode holds the demo canary's key on the server so it can steal it for you |
-| CoinGecko balances, transfers, trades and token info, live through the proxy | The rescue plan in judge mode reads a labeled sample mainnet wallet, while the rehearsal transfer runs on devnet |
-| SIWS verified in the Worker; SGT checked per mint | No push credentials in this build (polling covers it while the app is open) |
-| Evacuation is one real signed transaction | Mainnet relayer funding needs the relayer wallet topped up |
-
 ## Run it locally
 
 ```bash
 # Worker
-cd services/worker && npm install
+cd services/worker && npm ci
 cp .dev.vars.example .dev.vars   # fill in your own keys
 npm test && npx wrangler dev
 
@@ -205,6 +185,27 @@ EXPO_PUBLIC_WORKER_URL=http://10.0.2.2:8787 npx expo run:android
 Release APK: set the four `SNITCHWORD_*` variables from `.env.example`, then
 `npx expo prebuild -p android` and
 `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64`.
+
+### Tests
+
+From the repository root:
+
+```bash
+(cd apps/mobile && npx vitest run)
+npm --prefix services/worker test
+```
+
+### Environment
+
+| Variable | Purpose |
+| --- | --- |
+| `EXPO_PUBLIC_WORKER_URL` | Worker URL reachable from Android |
+| `COINGECKO_API_KEY` | CoinGecko access in the Worker |
+| `SESSION_SECRET` | Worker session signing |
+| `RPC_MAINNET`, `RPC_DEVNET` | Solana RPC endpoints |
+| `RELAYER_KEY`, `DEVNET_RELAYER_KEY` | Optional funding keys for the corresponding network |
+
+See [Worker environment template](services/worker/.dev.vars.example) for the full list and [.env.example](.env.example) for Android release signing.
 
 ## Limitations
 
