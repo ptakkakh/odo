@@ -239,21 +239,6 @@ canaries and family seats. The registry of addresses that took canaries becomes 
 pre-send warning feed (`GET /v1/address/{addr}`) that wallets can query. It contains only
 our own facts, no CoinGecko-derived numbers.
 
-## Reused from Tellslip
-
-Odo reuses parts of the author's earlier project
-[Tellslip](https://github.com/ptakkakh/tellslip) (MIT), adapted rather than copied whole:
-
-- `services/worker/src/http.ts`, `devices.ts`, `rpc.ts`, `fcm.ts`: request helpers, push
-  token registry, RPC relay, FCM HTTP v1.
-- `services/worker/src/siws.ts`: SIWS nonce and verification, plus the SGT check.
-- `services/worker/src/coingecko.ts`: KV-cached proxy and credit governor; the allowlist was
-  rewritten for six on-chain paths.
-- `apps/mobile/plugins/release-signing.js`: release signing from the environment.
-
-Everything about canaries, detection, rescue planning, evacuation, the registry and judge mode is
-new.
-
 ## License
 
 [MIT](LICENSE). Not financial advice. Token data by CoinGecko API.
