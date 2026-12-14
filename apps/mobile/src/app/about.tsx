@@ -1,32 +1,51 @@
+import { Companion } from '@/snitch/Companion'
 import * as Linking from 'expo-linking'
+import { StyleSheet, View } from 'react-native'
+import { Text } from '@/snitch/Typography'
+import { C, F } from '@/snitch/theme'
 
-import { Attribution, Button, Card, H1, H2, Muted, P, Screen } from '@/snitch/ui'
+import { Attribution, Button, Card, H1, H2, Muted, Screen } from '@/snitch/ui'
 import { useWallet } from '@/snitch/wallet'
 
-const REPO = 'https://github.com/ptakkakh/snitchword'
+const REPO = 'https://github.com/ptakkakh/odo'
 
 export default function About() {
   const w = useWallet()
   return (
-    <Screen back mode={w.mode} title="How it works">
-      <H1>Scanners check transactions you sign. A thief with your seed signs his own. Snitchword sees the leak.</H1>
-      <Card>
-        <P>
-          Snitchword never asks for your seed phrase and holds no keys. Even if our server is hacked, it cannot choose where your money goes:
-          the move is built on your phone, to a safe wallet stored on your phone.
-        </P>
+    <Screen back title="How it works">
+      <View style={styles.intro}>
+        <Companion height={138} />
+        <H1>How Odo spots a leak</H1>
+        <Muted style={styles.summary}>Odo alerts you when someone signs a transaction with your decoy backup.</Muted>
+      </View>
+      <Card style={styles.section}>
+        {[
+          [
+            'Place a decoy',
+            'Leave the backup of a separate wallet in a location you want to monitor. Keep your real phrase offline.',
+          ],
+          ['Get an alert', 'If anyone signs a transaction with the decoy, Odo flags the location.'],
+          ['Review your rescue plan', 'Check the destination and amounts in your wallet before signing.'],
+        ].map(([title, detail], index) => (
+          <View key={title} style={[styles.step, index > 0 && styles.divider]}>
+            <Text style={styles.number}>{index + 1}</Text>
+            <View style={styles.stepText}>
+              <H2>{title}</H2>
+              <Muted>{detail}</Muted>
+            </View>
+          </View>
+        ))}
       </Card>
-      <H2>How it works</H2>
-      <P>1. A fake backup goes where real backups leak: a photo, a note, an email draft.</P>
-      <P>2. It is a real wallet with about $2, funded by Snitchword so nothing links it to you.</P>
-      <P>3. Any transaction signed with its 12 words raises the alarm. Nobody honest knows them.</P>
-      <P>4. CoinGecko data decides what is worth moving; one signature moves it to your safe wallet.</P>
-      <H2>What Snitchword can’t do</H2>
-      <Muted>It cannot stop phishing, where you type your real phrase into a fake site.</Muted>
-      <Muted>A thief who recognises a decoy will leave it alone; it looks like any backup to make that unlikely.</Muted>
-      <Muted>Malware that empties every wallet in the same second can beat any alarm.</Muted>
-      <Muted>A canary in this phone’s own gallery: keep the safe wallet off this phone, the phone itself may be taken over.</Muted>
-      <Muted>Without a push service (an emulator, a phone without Google Play), the alarm reaches you while Snitchword is open; the server keeps watching either way.</Muted>
+      <Card style={styles.section}>
+        <H2>Limits of protection</H2>
+        <Muted>
+          Odo can’t stop phishing or malware. If someone ignores the decoy and uses your real backup, Odo may get no
+          warning.
+        </Muted>
+        <Muted>
+          Keep your safe wallet off the device you monitor. Without push notifications, keep Odo open to see alerts.
+        </Muted>
+      </Card>
       <Attribution />
       <Button kind="ghost" onPress={() => Linking.openURL(`${REPO}/blob/main/PRIVACY.md`)}>
         Privacy policy
@@ -40,8 +59,26 @@ export default function About() {
         </Button>
       )}
       <Button kind="ghost" onPress={() => void w.setMode(w.mode === 'live' ? 'drill' : 'live')}>
-        {w.mode === 'live' ? 'Switch to drill mode (devnet)' : 'Switch to live mode (mainnet)'}
+        {w.mode === 'live' ? 'Enter demo · Devnet' : 'Exit demo · Mainnet'}
       </Button>
     </Screen>
   )
 }
+const styles = StyleSheet.create({
+  intro: { alignItems: 'center', gap: 8, paddingBottom: 8 },
+  summary: { textAlign: 'center', maxWidth: 340, fontSize: 16, lineHeight: 23 },
+  section: { gap: 12 },
+  step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  stepText: { flex: 1, gap: 4 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line, paddingTop: 12 },
+  number: {
+    backgroundColor: '#FFF0AE',
+    color: C.text,
+    fontFamily: F.uiBold,
+    minWidth: 30,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    textAlign: 'center',
+    borderRadius: 15,
+  },
+})

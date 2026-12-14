@@ -1,170 +1,250 @@
-// Home: Odo's state is the canaries' on-chain state. The best day with
-// Snitchword is one where nothing happens.
-import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
+import { Companion } from '@/snitch/Companion'
 import { Redirect, router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
+import { Text } from '@/snitch/Typography'
 
 import type { Canary } from '@/snitch/api'
+import { feel } from '@/snitch/feedback'
+import { Intro } from '@/snitch/Intro'
+import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated'
+
 import { spotLabel } from '@/snitch/spots'
-import { onboarded } from '@/snitch/storage'
+import { introComplete, onboarded } from '@/snitch/storage'
 import { C, F } from '@/snitch/theme'
-import { Button, Card, ErrorBox, H2, ModeBadge, Muted, Odo, P, Screen, short } from '@/snitch/ui'
+import { Button, short } from '@/snitch/ui'
 import { errorText, isCancel, useWallet } from '@/snitch/wallet'
 import { hhmm, useCanaries } from '@/snitch/watch'
+import { Icon, Workspace } from '@/snitch/Workspace'
 
-function ago(iso: string | undefined) {
-  if (!iso) return ''
-  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000))
-  return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`
-}
-
-function daysSince(ms: number) {
-  return Math.max(0, Math.floor((Date.now() - ms) / 86_400_000))
-}
-
-function stateLine(c: Canary): { text: string; color: string } {
+function status(c: Canary) {
   switch (c.state) {
     case 'used':
-      return { text: `USED AT ${hhmm(c)}`, color: '#F2A493' }
+      return 'Used · ' + hhmm(c)
     case 'visited':
-      return { text: 'SOMEONE SENT SOMETHING · NOTHING MOVED', color: C.canary }
+      return 'Deposit'
     case 'in_place':
-      return { text: 'IN PLACE', color: '#9CCB9F' }
+      return 'Active'
     default:
-      return { text: 'WAITING FOR ITS $2', color: C.ash }
+      return 'Pending'
   }
 }
-
 export default function Home() {
   const w = useWallet()
   const q = useCanaries()
-  const [err, setErr] = useState<unknown>(null)
+  const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-
+  const [explore, setExplore] = useState(introComplete)
+  const { height } = useWindowDimensions()
   if (!onboarded()) return <Redirect href="/welcome" />
+  const list = q.data?.canaries ?? []
+  const drill = w.mode === 'drill'
+  const rows = list.filter((c) => Boolean(c.demo) === drill)
+  const alarm = list.find((c) => !c.demo && c.state === 'used') ?? rows.find((c) => c.state === 'used')
 
-  const canaries = q.data?.canaries ?? []
-  const live = canaries.filter((c) => !c.demo)
-  const used = canaries.find((c) => c.state === 'used' && !c.demo)
-  const since = live.map((c) => Date.parse(c.fundedAt ?? c.createdAt)).sort()[0]
-  const days = since ? daysSince(since) : 0
-  const odo = used ? 'flown' : live.some((c) => c.state === 'visited') ? 'alert' : live.length ? 'perch' : 'doze'
-
-  const run = async (f: () => Promise<unknown>) => {
-    setErr(null)
+  const ink = C.text
+  const muted = C.ash
+  const active = rows.filter((c) => c.state === 'in_place').length
+  const visited = rows.some((c) => c.state === 'visited')
+  const empty = !rows.length
+  const sync = q.data?.checkedAt
+  const connect = async () => {
+    setErr('')
     setBusy(true)
     try {
-      await f()
+      await w.connect()
     } catch (e) {
-      if (!isCancel(e)) setErr(new Error(errorText(e)))
+      if (!isCancel(e)) setErr(errorText(e))
     } finally {
       setBusy(false)
     }
   }
-
+  if (!w.address && !drill && empty && !alarm && !explore) {
+    return <Intro onFinish={() => setExplore(true)} />
+  }
+  const checking = !!w.address && !drill && q.isPending
+  const failed = !!w.address && !drill && q.isError
+  const title = alarm
+    ? alarm.demo
+      ? 'Test alert'
+      : 'Decoy used'
+    : visited
+      ? 'Deposit detected'
+      : active
+        ? 'Odo is watching.'
+        : !empty
+          ? 'Waiting for funding'
+          : drill
+            ? 'Try a practice alert'
+            : checking
+              ? 'Checking your decoys…'
+              : failed
+                ? 'Sync unavailable'
+                : w.address
+                  ? 'Create your first decoy'
+                  : 'Set up your lookout'
+  const description = alarm
+    ? spotLabel(alarm.spot) + ' · ' + hhmm(alarm)
+    : visited
+      ? 'A decoy received a deposit. Check the location below.'
+      : !empty
+        ? failed
+          ? 'Sync unavailable. Status may be outdated.'
+          : 'Keep Odo open to receive alerts.'
+        : drill
+          ? 'See what happens when someone uses a test decoy. This exercise runs on Devnet.'
+          : checking
+            ? 'Looking for existing locations.'
+            : failed
+              ? 'Reconnect to check your existing locations.'
+              : w.address
+                ? 'Choose where to leave a decoy backup. Odo will alert you if someone uses it.'
+                : 'Connect your wallet, then create a decoy to watch for leaks.'
+  const add = () => router.push(drill ? '/judge' : '/plant')
   return (
-    <Screen>
-      <View style={st.head}>
-        <Text style={st.word}>SNITCHWORD</Text>
-        <ModeBadge mode={w.mode} />
-      </View>
-
-      <View style={st.odoRow}>
-        <Odo state={odo} size={110} />
-        <View style={{ flex: 1, gap: 4 }}>
-          {live.length > 0 ? (
-            <>
-              <Text style={st.big}>{days}</Text>
-              <Muted>{days === 1 ? 'day' : 'days'} Odo has been on watch. No visitors.</Muted>
-            </>
-          ) : (
-            <P>No canary planted yet. Odo is waiting for a perch.</P>
-          )}
-        </View>
-      </View>
-
-      {!w.address ? (
-        <Card>
-          <H2>Connect your wallet</H2>
-          <Muted>Snitchword reads your wallet to plan a rescue. It never asks for your phrase.</Muted>
-          <SeekerConnectButton testID="connect" theme="dark" style={{ height: 56 }} onPress={() => void run(w.connect)} />
-        </Card>
-      ) : (
-        <Card>
-          <Muted>Connected wallet</Muted>
-          <Text style={st.mono}>{short(w.address, 6)}</Text>
-          {w.seeker && <Muted>Seeker Genesis Token found: your first canary is free.</Muted>}
-        </Card>
-      )}
-      <ErrorBox error={err} />
-
-      {canaries.length > 0 && (
-        <View style={{ gap: 10 }}>
-          <H2>Your canaries</H2>
-          {canaries.map((c) => {
-            const s = stateLine(c)
+    <Workspace tab="Watch">
+      <Animated.View
+        entering={FadeInUp.duration(320).reduceMotion(ReduceMotion.System)}
+        style={{ flexGrow: empty && !alarm ? 1 : 0, alignItems: 'center', justifyContent: 'center', gap: 10 }}
+      >
+        {!alarm && <Companion height={empty ? Math.min(height * 0.28, 270) : 135} />}
+        <Text
+          accessibilityRole="header"
+          style={{
+            color: alarm ? C.ember : ink,
+            fontFamily: F.uiBold,
+            fontSize: 31,
+            letterSpacing: -1.3,
+            textAlign: 'center',
+          }}
+        >
+          {title}
+        </Text>
+        <Text
+          style={{ color: muted, fontFamily: F.ui, fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 360 }}
+        >
+          {description}
+        </Text>
+      </Animated.View>
+      {empty && !alarm && (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[0, 1].map((i) => (
+              <View
+                key={i}
+                style={{
+                  flex: 1,
+                  height: 5,
+                  borderRadius: 5,
+                  backgroundColor: i === 0 || w.address ? C.paper : C.line,
+                }}
+              />
+            ))}
+          </View>
+          {['Connect wallet', drill ? 'Simulate an alert' : 'Create a decoy'].map((label, i) => {
+            const done = i === 0 && !!w.address
+            const current = i === (w.address ? 1 : 0)
             return (
-              <Pressable
-                key={c.address}
-                testID={`canary-${c.no}`}
-                onPress={() => router.push(c.state === 'used' ? `/alarm/${c.address}` : `/canary/${c.address}`)}
-                style={[st.canary, c.state === 'used' && { borderColor: C.ember }]}
-              >
-                <Odo state={c.state === 'used' ? 'flown' : c.state === 'visited' ? 'alert' : c.demo ? 'drill' : 'perch'} size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={st.canaryTitle}>
-                    {c.demo ? 'DEMO · ' : ''}No. {c.no} · {spotLabel(c.spot)}
-                  </Text>
-                  <Text style={[st.canaryState, { color: s.color }]}>{s.text}</Text>
-                  <Muted>checked {ago(q.data?.checkedAt)}</Muted>
+              <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 38 }}>
+                <View
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 15,
+                    backgroundColor: current ? C.paper : done ? '#DAEDDC' : C.coalDeep,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontFamily: F.uiBold, color: ink }}>{done ? '✓' : i + 1}</Text>
                 </View>
-              </Pressable>
+                <Text style={{ flex: 1, fontFamily: F.uiBold, color: current ? ink : muted, fontSize: 16 }}>
+                  {done ? 'Wallet connected' : label}
+                </Text>
+                {done && w.address && <Text style={{ color: muted, fontFamily: F.ui }}>{short(w.address, 4)}</Text>}
+              </View>
             )
           })}
         </View>
       )}
-
-      <View style={{ gap: 10 }}>
-        <Button testID="plant" busy={busy} onPress={() => router.push('/plant')}>
-          Put a fake backup somewhere
+      {!!err && (
+        <Text accessibilityRole="alert" style={{ color: C.ember }}>
+          {err}
+        </Text>
+      )}
+      {alarm ? (
+        <Button testID="review" onPress={() => router.push(`/alarm/${alarm.address}`)}>
+          Review alert →
         </Button>
-        <Button kind="ghost" testID="plan" onPress={() => router.push('/plan')}>
-          My rescue plan
-        </Button>
-        <Button kind="ghost" testID="check" onPress={() => router.push('/check')}>
-          Check an address before paying
-        </Button>
-        <Button kind="ghost" testID="vault" onPress={() => router.push('/vault')}>
-          My safe wallet
-        </Button>
-        <Button kind="ghost" testID="judge" onPress={() => router.push('/judge')}>
-          Run a drill (judge demo)
-        </Button>
-        <Button kind="ghost" onPress={() => router.push('/about')}>
-          How it works · what it can’t do
-        </Button>
-      </View>
-    </Screen>
+      ) : failed ? (
+        <Button onPress={() => void q.refetch()}>Retry sync</Button>
+      ) : empty && !checking ? (
+        !w.address ? (
+          <Button testID="connect" disabled={!w.ready} busy={busy} onPress={connect}>
+            Connect with Seeker →
+          </Button>
+        ) : (
+          <Button testID="plant" onPress={add}>
+            {drill ? 'Continue demo →' : 'Choose location →'}
+          </Button>
+        )
+      ) : null}
+      {!empty && (
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: ink, fontFamily: F.uiBold, fontSize: 21 }}>Locations</Text>
+            {!alarm && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add decoy"
+                testID="plant"
+                style={{ padding: 12, marginRight: -12 }}
+                onPress={() => {
+                  feel()
+                  add()
+                }}
+              >
+                <Icon name="plus" color={ink} />
+              </Pressable>
+            )}
+          </View>
+          {rows.map((c) => (
+            <Pressable
+              accessibilityRole="button"
+              key={c.address}
+              testID={'canary-' + c.no}
+              onPress={() => {
+                feel()
+                router.push(c.state === 'used' ? `/alarm/${c.address}` : `/canary/${c.address}`)
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                minHeight: 62,
+                borderBottomWidth: 1,
+                borderColor: C.line,
+              }}
+            >
+              <Icon name={c.spot === 'gallery' ? 'gallery' : c.spot === 'email' ? 'email' : 'notes'} color={ink} />
+              <Text style={{ flex: 1, color: ink, fontFamily: F.uiBold, fontSize: 17 }}>{spotLabel(c.spot)}</Text>
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: c.state === 'used' ? '#EC5945' : c.state === 'in_place' ? '#11B987' : '#E3A435',
+                }}
+              />
+              <Text style={{ color: muted, fontFamily: F.ui }}>{status(c)}</Text>
+              <Icon name="next" size={16} color={ink} />
+            </Pressable>
+          ))}
+          <Text style={{ marginTop: 16, color: muted, fontFamily: F.ui }}>
+            {sync ? 'Last check · ' + new Date(sync).toTimeString().slice(0, 5) : 'Waiting for sync'}
+          </Text>
+        </View>
+      )}
+    </Workspace>
   )
 }
-
-const st = StyleSheet.create({
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  word: { color: C.paper, fontFamily: F.hero, fontSize: 30, letterSpacing: 2 },
-  odoRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  big: { color: C.paper, fontFamily: F.hero, fontSize: 56, lineHeight: 58 },
-  mono: { color: C.paper, fontFamily: F.mono, fontSize: 16 },
-  canary: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    backgroundColor: C.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.line,
-    padding: 12,
-  },
-  canaryTitle: { color: C.text, fontFamily: F.uiBold, fontSize: 16 },
-  canaryState: { fontFamily: F.uiBold, fontSize: 13, letterSpacing: 0.5, marginTop: 2 },
-})
