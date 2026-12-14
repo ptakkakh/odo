@@ -30,7 +30,7 @@
     "ios": {
       "icon": "./assets/expo.icon"
     },
-    "name": "Snitchword",
+    "name": "Odo",
     "orientation": "portrait",
     "plugins": [
       [

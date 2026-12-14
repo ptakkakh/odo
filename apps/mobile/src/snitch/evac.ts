@@ -28,7 +28,7 @@ export class Refused extends Error {}
 export function destinationFor(localVault: string | null, requested?: string | null, from?: string): string {
   if (!localVault) throw new Refused('Set your safe wallet first.')
   if (requested != null && requested !== localVault) {
-    throw new Refused(`Refused: ${requested.slice(0, 4)}…${requested.slice(-4)} is not your safe wallet. Snitchword only moves money to the address saved on this phone.`)
+    throw new Refused(`Refused: ${requested.slice(0, 4)}…${requested.slice(-4)} is not your safe wallet. Odo only moves money to the address saved on this phone.`)
   }
   if (from && from === localVault) throw new Refused('Your safe wallet is the wallet being moved. Choose another one.')
   return localVault

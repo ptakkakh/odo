@@ -1,40 +1,47 @@
+import { Companion } from '@/snitch/Companion'
 // The judge path, 90 seconds on a clean emulator with Fake Wallet: connect,
 // a DEMO canary on devnet, a real devnet theft signed with its key, the alarm
 // from the ordinary check, a CoinGecko plan, a rehearsal evacuation.
-// Same code path as a real canary; only the key holder differs (Snitchword).
-import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
+// Same code path as a real canary; only the key holder differs (Odo).
 import { useQueryClient } from '@tanstack/react-query'
 import * as Linking from 'expo-linking'
-import { router } from 'expo-router'
+import { router, useIsFocused } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import Animated, { FadeInUp, ReduceMotion } from 'react-native-reanimated'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Text } from '@/snitch/Typography'
 
 import { type Canary, explorer, judgeStart, judgeTheft, listCanaries } from '@/snitch/api'
 import { setOnboarded } from '@/snitch/storage'
 import { C, F } from '@/snitch/theme'
-import { Button, Card, ErrorBox, H1, Muted, Odo, P, Screen, short } from '@/snitch/ui'
+import { Button, ErrorBox, H1, Muted, P, Screen, short } from '@/snitch/ui'
 import { errorText, isCancel, useWallet } from '@/snitch/wallet'
 import { useCanaries } from '@/snitch/watch'
+import { WalletConnectButton } from '@/snitch/WalletConnectButton'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-type Line = { at: number; text: string; sig?: string }
+type Line = { at: number; text: string; detail?: string; sig?: string }
 
 export default function Judge() {
   const w = useWallet()
   const qc = useQueryClient()
   useCanaries()
+  const [showDetails, setShowDetails] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const t0 = useRef(0)
 
+  const focused = useIsFocused()
   useEffect(() => {
+    if (!focused) return
     setOnboarded()
     if (w.mode !== 'drill') void w.setMode('drill')
-  }, [w])
+  }, [w, focused])
 
-  const log = (text: string, sig?: string) => setLines((l) => [...l, { at: Date.now() - t0.current, text, sig }])
+  const log = (text: string, detail?: string, sig?: string) =>
+    setLines((l) => [...l, { at: Date.now() - t0.current, text, detail, sig }])
 
   const connect = async () => {
     setErr(null)
@@ -47,24 +54,24 @@ export default function Judge() {
 
   const run = async () => {
     setErr(null)
+    setShowDetails(false)
     setLines([])
     setBusy(true)
     t0.current = Date.now()
     try {
-      log('Making a DEMO canary on devnet. Its key is held by Snitchword, so it can be stolen on cue.')
+      log('Create a test decoy')
       const { canary } = await judgeStart()
-      log(`Canary No. ${canary.no} funded with 0.02 devnet SOL`, canary.fundSig)
+      log('Fund the decoy', `Decoy #${canary.no} · 0.02 Devnet SOL`, canary.fundSig)
       let c: Canary | undefined
       for (let i = 0; i < 30; i++) {
         c = (await listCanaries()).canaries.find((x) => x.address === canary.address)
         if (c?.state === 'in_place') break
         await wait(1500)
       }
-      log('Odo is on the perch. Stealing it in 3 s…')
+      log('Simulate decoy use')
       await wait(3000)
       const t = await judgeTheft(canary.address)
-      log(`Theft signed with the canary's own key, to ${short(t.taker)}`, t.signature)
-      log('Watching the chain every 3 s…')
+      log('Wait for the alert', `Test transaction sent to ${short(t.taker)}`, t.signature)
       await qc.invalidateQueries({ queryKey: ['canaries'] })
     } catch (e) {
       setErr(e)
@@ -73,76 +80,121 @@ export default function Judge() {
     }
   }
 
+  const stage = !w.address ? 0 : lines.length && !err ? 2 : 1
   return (
-    <Screen back mode="drill" title="Judge demo">
-      <View style={{ alignItems: 'center' }}>
-        <Odo state="drill" size={96} />
+    <Screen back title="Try an alert">
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {[0, 1, 2].map((i) => (
+          <View
+            key={i}
+            style={{ flex: 1, height: 5, borderRadius: 5, backgroundColor: i <= stage ? C.paper : C.line }}
+          />
+        ))}
       </View>
-      <H1>Judges, start here</H1>
-      <P>Three taps, about 90 seconds, all on devnet. Nothing here shows a seed phrase.</P>
-
-      <Card>
-        <Text style={st.n}>1</Text>
-        <P>Connect a wallet (Fake Wallet on an emulator works).</P>
-        {w.address ? (
-          <Text style={st.ok}>Connected: {short(w.address, 6)}</Text>
-        ) : (
-          <SeekerConnectButton testID="judge-connect" theme="dark" style={{ height: 56 }} onPress={() => void connect()} />
-        )}
-      </Card>
-
-      <Card>
-        <Text style={st.n}>2</Text>
-        <P>A DEMO canary is planted, then stolen with a real devnet transaction. The alarm opens by itself.</P>
-        <Button testID="judge-run" busy={busy} onPress={run}>
-          Run judge demo
-        </Button>
-      </Card>
-
+      <Animated.View
+        key={stage}
+        entering={FadeInUp.duration(300).reduceMotion(ReduceMotion.System)}
+        style={{ flexGrow: 1, justifyContent: 'center', gap: 12 }}
+      >
+        <Companion lock={stage === 1} height={stage === 2 ? 110 : 260} />
+        <H1 style={{ textAlign: 'center' }}>
+          {['See Odo in action.', 'Ready for a test?', 'Rehearsal in progress'][stage]}
+        </H1>
+        <P style={{ textAlign: 'center', color: C.ash }}>
+          {
+            [
+              'Connect a wallet to try a 90-second rescue drill. You won’t need your seed phrase.',
+              'We’ll create a test decoy and use it to sign a Devnet transaction. The alert will open automatically.',
+              'When the alert opens, choose “Move to safety” to rehearse a rescue on Devnet.',
+            ][stage]
+          }
+        </P>
+        {w.address && <Muted style={{ textAlign: 'center' }}>Connected · {short(w.address, 6)}</Muted>}
+      </Animated.View>
       {lines.length > 0 && (
-        <Card>
-          {lines.map((l, i) => (
-            <View key={i} style={{ gap: 2 }}>
-              <Text style={st.log}>
-                <Text style={st.t}>{(l.at / 1000).toFixed(1)} s </Text>
-                {l.text}
-              </Text>
-              {l.sig && (
-                <Text style={st.link} onPress={() => Linking.openURL(explorer(l.sig!, 'devnet'))}>
-                  tx {short(l.sig, 6)} ↗
+        <View style={st.timeline}>
+          {lines.map((line, index) => {
+            const current = index === lines.length - 1
+            return (
+              <View key={line.text} style={st.step}>
+                <Text accessible={false} style={[st.marker, current && { color: err ? C.ember : C.ochre }]}>
+                  {current ? '●' : '✓'}
                 </Text>
-              )}
-            </View>
-          ))}
-        </Card>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text
+                    style={[st.log, current && { fontFamily: F.uiBold }]}
+                    accessibilityLiveRegion={current ? 'polite' : 'none'}
+                  >
+                    {line.text}
+                  </Text>
+                  {showDetails && (
+                    <Muted>
+                      {(line.at / 1000).toFixed(1)} s{line.detail ? ' · ' + line.detail : ''}
+                    </Muted>
+                  )}
+                  {showDetails && line.sig && (
+                    <Text
+                      accessibilityRole="link"
+                      style={st.link}
+                      onPress={() => Linking.openURL(explorer(line.sig!, 'devnet'))}
+                    >
+                      View transaction ↗
+                    </Text>
+                  )}
+                </View>
+              </View>
+            )
+          })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            onPress={() => setShowDetails(!showDetails)}
+            style={st.details}
+          >
+            <Text style={st.link}>{showDetails ? 'Hide transaction details' : 'Show transaction details'}</Text>
+          </Pressable>
+        </View>
       )}
       <ErrorBox error={err} />
 
-      <Card>
-        <Text style={st.n}>3</Text>
-        <P>On the alarm, tap “Move to safety (rehearsal)”: a live CoinGecko plan for a real 36-token wallet, then your wallet signs a devnet move.</P>
-        <Button kind="ghost" onPress={() => router.push('/plan?drill=1')}>
-          Open the rescue plan directly
+      {stage === 0 ? (
+        <WalletConnectButton testID="judge-connect" onPress={() => void connect()} />
+      ) : stage === 1 ? (
+        <Button testID="judge-run" busy={busy} onPress={run}>
+          Start the demo →
         </Button>
-      </Card>
-      <Muted>Also try: Check an address, from the home screen. Back to live mode: home → this badge, or Settings.</Muted>
+      ) : null}
+      {w.address && !busy && (
+        <Text accessibilityRole="button" style={st.secondary} onPress={() => router.push('/plan?drill=1')}>
+          Preview the rescue plan
+        </Text>
+      )}
       <Button
+        disabled={busy}
         kind="ghost"
         onPress={async () => {
           await w.setMode('live')
           router.replace('/')
         }}
       >
-        Leave the drill (switch to live)
+        Exit demo · Return to live
       </Button>
     </Screen>
   )
 }
 
 const st = StyleSheet.create({
-  n: { color: C.paper, fontFamily: F.hero, fontSize: 34, lineHeight: 36 },
-  ok: { color: '#9CCB9F', fontFamily: F.uiBold, fontSize: 15 },
+  secondary: { color: C.text, textAlign: 'center', paddingVertical: 12, fontFamily: F.uiBold, fontSize: 16 },
   log: { color: C.text, fontFamily: F.ui, fontSize: 14, lineHeight: 20 },
-  t: { color: C.canary, fontFamily: F.mono },
-  link: { color: C.paper, fontFamily: F.mono, fontSize: 13, textDecorationLine: 'underline' },
+  timeline: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line },
+  step: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: C.line,
+  },
+  marker: { color: C.moss, width: 20, textAlign: 'center', fontFamily: F.uiBold },
+  details: { minHeight: 44, justifyContent: 'center', paddingLeft: 32 },
+  link: { color: C.text, fontFamily: F.ui, fontSize: 13, textDecorationLine: 'underline' },
 })

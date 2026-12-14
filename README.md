@@ -1,51 +1,38 @@
-<p align="center"><img src="apps/mobile/assets/images/icon.png" width="96" alt="Odo the canary"></p>
+<p align="center"><img src="apps/mobile/assets/images/icon.png" width="80" alt="Odo"></p>
+<h1 align="center">Odo</h1>
+<p align="center"><b>English</b> · <a href="README.pl.md">Polski</a></p>
+<p align="center"><b>An early warning for your Solana wallet.</b><br>
+Place a decoy backup. Get an alert when someone signs with it. Review a rescue plan using CoinGecko data.</p>
+<p align="center">
+  <a href="#try-the-devnet-rehearsal">Try the rehearsal</a> ·
+  <a href="#how-coingecko-api-is-used">CoinGecko data</a> ·
+  <a href="#how-solana-mobile-is-used">Solana Mobile</a> ·
+  <a href="#proof">On-chain proof</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="https://github.com/ptakkakh/odo/releases">Releases</a>
+</p>
 
-| | |
-|---|---|
-| **APK** | [GitHub Release v0.1.0](https://github.com/ptakkakh/snitchword/releases/latest): one universal APK for arm64-v8a and x86_64. SHA-256 is in the release notes. |
-| **Demo video** | _(link added at submission)_ |
-| **Template** | Built from `npx solana-mobile@latest create` (expo-kit-wallet). Scaffold commit: [`61d65a6`](https://github.com/ptakkakh/snitchword/commit/61d65a6) |
-| **Networks** | Devnet (judge mode) and mainnet (real canaries) |
-| **Data** | Data by [CoinGecko API](https://www.coingecko.com/en/api) |
+## Try the Devnet rehearsal
 
-# Snitchword
+1. Build the Android app locally and open it on a device with a Mobile Wallet Adapter wallet. On an emulator, use [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet).
+2. Choose **Try the demo** in the menu and connect the test wallet.
+3. Start the demo. The Worker funds a test decoy on Devnet, then signs a transaction with it so Odo can show the alert.
+4. Open **Review rehearsal plan**. The balances are read-only CoinGecko data from a sample Mainnet address. Confirming the rehearsal transfers Devnet SOL to the demo safe wallet.
 
-**Scanners check the transactions you sign. A thief with your seed signs his own. Snitchword sees the leak.**
+## Repository layout
 
-You plant a fake backup phrase (a "canary") where real backups usually leak: your gallery,
-Notes, Gmail drafts, Telegram Saved Messages. It controls a real wallet holding about $2.
-Anyone who uses it has to sign with its key. When that happens, your Seeker raises the alarm.
-CoinGecko data then builds a rescue plan, and one wallet signature moves what is worth saving
-to your own vault.
+| Path | Contents |
+| --- | --- |
+| `apps/mobile` | Android app, onboarding, monitoring and rescue flow |
+| `services/worker` | API, funding and transaction monitoring |
+| `fixtures` | Sample wallet balances |
+| `.github` | CI, tag-based releases and Dependabot |
 
-The alarm is rare. The risk isn't.
-
-<!-- screenshots: docs/screens/{home,alarm,plan,check}.png, added after the emulator run -->
-
-## Judges start here (about 90 s, emulator + Fake Wallet)
-
-1. Install the APK from the Release onto an emulator that has
-   [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet)
-   (any MWA wallet works).
-2. On the first screen, tap **I am a judge: run the 90-second demo**. The app switches to **DRILL**
-   (devnet) and never shows a seed phrase in this mode.
-3. Tap **Connect with Seeker**, then approve in Fake Wallet.
-4. Tap **Run judge demo**. The Worker creates a demo canary on devnet and funds it. After
-   3 seconds it steals the canary with a real devnet transaction, signed by the canary's key.
-   The app polls every 3 seconds and shows the alarm: *USED AT hh:mm*.
-5. Tap **Move to safety**. The rescue plan uses live CoinGecko balances for a labeled sample
-   mainnet wallet with 36 tokens (read only). You can paste any mainnet address instead.
-   **Evacuate (rehearsal)** asks Fake Wallet to sign a real devnet transfer to a vault kept
-   on the phone. The Worker sends devnet SOL for the fee first.
-
-Optional: **Who took it** shows a taker profile from CoinGecko transfers and trades.
-**Check** gives a verdict for any pasted address or token mint.
-
-## What Snitchword can't do
+## What Odo can't do
 
 - **It can't stop an attack that takes everything at once.** If an infostealer empties
   every wallet in the same second, or you type your real phrase into a phishing site,
-  Snitchword won't stop it.
+  Odo won't stop it.
 - **It can't catch a thief who skips the bait.** A thief who recognizes the canary and
   never touches it never sets off the alarm.
 - **It only rescues if your real phrase was in the same place.** If the real phrase was
@@ -122,7 +109,7 @@ Rescue thresholds in `planRescue()` (unit-tested against a real 36-token wallet 
 
 Every screen that shows CoinGecko data shows **Data by CoinGecko API** with a link.
 
-**Data integrity.** Snitchword never calls an address a thief. Verdicts are **STOP**,
+**Data integrity.** Odo never calls an address a thief. Verdicts are **STOP**,
 **LOOK TWICE** and **NO RED FLAGS FOUND**, never "safe". STOP comes only from our own registry: at least two
 different Seeker owners' canaries, each planted for 7 days or more, paid that address.
 CoinGecko-derived numbers are shown live in the app only. The public registry feed
@@ -146,13 +133,13 @@ balance changes. Indexing delay is undocumented. Responses captured on 12 Dec 20
 
 ## Security model
 
-> Snitchword never asks for your seed phrase and holds no keys. Even if our server is
+> Odo never asks for your seed phrase and holds no keys. Even if our server is
 > hacked, it cannot choose where your money goes: the evacuation is built on your phone,
 > to a vault stored on your phone.
 
 | Key | Custody | Can | Cannot |
 |---|---|---|---|
-| Your wallet | Seed Vault / your wallet app | Sign the evacuation | Be reached by Snitchword |
+| Your wallet | Seed Vault / your wallet app | Sign the evacuation | Be reached by Odo |
 | Canary key (real) | Only the 12 words you hide; never stored | Move the ~$2 in the canary | Touch anything else |
 | Canary key (judge demo, devnet) | Worker KV, 7 days | Steal the demo canary on devnet | Exist on mainnet |
 | Relayer (mainnet / devnet) | Worker secret | Fund canaries | Sign for users, pick destinations |
@@ -211,7 +198,7 @@ The first account key is the canary `3oPHkJap…bUuh3L`, which signed its own th
 | SIWS verified in the Worker; SGT checked per mint | No push credentials in this build (polling covers it while the app is open) |
 | Evacuation is one real signed transaction | Mainnet relayer funding needs the relayer wallet topped up |
 
-## Run it yourself
+## Run it locally
 
 ```bash
 # Worker
@@ -219,7 +206,7 @@ cd services/worker && npm install
 cp .dev.vars.example .dev.vars   # fill in your own keys
 npm test && npx wrangler dev
 
-# App
+# App, from the repository root in another terminal
 cd apps/mobile && npm install
 EXPO_PUBLIC_WORKER_URL=http://10.0.2.2:8787 npx expo run:android
 ```
@@ -237,7 +224,7 @@ our own facts, no CoinGecko-derived numbers.
 
 ## Reused from Tellslip
 
-Snitchword reuses parts of the author's earlier project
+Odo reuses parts of the author's earlier project
 [Tellslip](https://github.com/ptakkakh/tellslip) (MIT), adapted rather than copied whole:
 
 - `services/worker/src/http.ts`, `devices.ts`, `rpc.ts`, `fcm.ts`: request helpers, push

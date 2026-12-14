@@ -111,10 +111,10 @@ export function checkVerdict(i: {
   let level: Verdict['level'] = 'clear'
   if (i.registry.level === 'stop') {
     level = 'stop'
-    lines.push('Received funds from Snitchword decoys planted by two or more different Seeker owners.')
+    lines.push('Received funds from Odo decoys planted by two or more different Seeker owners.')
   } else if (i.registry.level === 'decoy') {
     level = 'careful'
-    lines.push(`Received funds from a Snitchword decoy (${i.registry.facts}×). Whoever holds it used a stolen phrase.`)
+    lines.push(`Received funds from an Odo decoy (${i.registry.facts}×). Whoever holds it used a stolen phrase.`)
   }
   if (i.lookalikeOf) {
     if (level === 'clear') level = 'careful'

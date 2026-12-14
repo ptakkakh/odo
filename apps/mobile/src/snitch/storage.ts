@@ -27,6 +27,8 @@ export function installId(): string {
 
 export type Hideout = { spot: SpotId; realWasThere: boolean | 'unknown' }
 
+export const introComplete = () => storage.getBoolean('intro-complete') === true
+export const completeIntro = () => storage.set('intro-complete', true)
 export const onboarded = () => storage.getBoolean('onboarded') === true
 export const setOnboarded = () => storage.set('onboarded', true)
 

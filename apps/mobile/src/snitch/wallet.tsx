@@ -24,7 +24,7 @@ import { type Cluster, rpc, worker } from './api'
 import { base58 } from './seed'
 import { getSession, type Mode, mode as storedMode, setMode as storeMode, setSession, storage } from './storage'
 
-export const IDENTITY = { name: 'Snitchword', uri: 'https://snitchword.app', icon: 'favicon.png' }
+export const IDENTITY = { name: 'Odo', uri: 'https://snitchword.app', icon: 'favicon.png' }
 
 const chainOf = (m: Mode) => (m === 'drill' ? 'solana:devnet' : 'solana:mainnet')
 export const clusterOf = (m: Mode): Cluster => (m === 'drill' ? 'devnet' : 'mainnet')
@@ -37,11 +37,17 @@ function b64(bytes: Uint8Array): string {
 
 export const isCancel = (e: unknown) => e instanceof SeekerConnectError && e.code === 'cancelled'
 
+export const walletAvailable = async () => (await SeekerConnect.walletAvailability()) !== 'none'
+
+async function requireWallet() {
+  if (!(await walletAvailable())) throw new SeekerConnectError('no-wallet-found', 'No compatible wallet found.')
+}
+
 export function errorText(e: unknown): string {
   if (e instanceof SeekerConnectError) {
     switch (e.code) {
       case 'no-wallet-found':
-        return 'No wallet app found on this phone. Install one that supports Mobile Wallet Adapter (judges: Fake Wallet).'
+        return 'No compatible wallet found. Install a Solana wallet that supports Mobile Wallet Adapter, then try again.'
       case 'authorization-declined':
       case 'request-declined':
         return 'The wallet said no. Nothing was signed.'
@@ -100,12 +106,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const address = auth?.accounts[0] ? toAddress(auth.accounts[0].address) : null
 
   const connect = useCallback(async () => {
+    await requireWallet()
     const a = await SeekerConnect.connect()
     setAuth(a)
     return toAddress(a.accounts[0].address)
   }, [])
 
   const signIn = useCallback(async () => {
+    await requireWallet()
     const n = await worker<{ domain: string; nonce: string; issuedAt: string; expirationTime: string; statement: string }>('/v1/auth/nonce', {
       auth: false,
     })

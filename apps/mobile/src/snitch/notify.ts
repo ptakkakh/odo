@@ -33,7 +33,7 @@ export async function notifyUsed(no: string, spot: string, hhmm: string, address
     identifier: `used-${address}`,
     content: {
       title: `${drill ? 'DRILL · ' : ''}Canary No. ${no} was used at ${hhmm}`,
-      body: `Someone has the fake backup from: ${spot}. Open Snitchword.`,
+      body: `Someone has the fake backup from: ${spot}. Open Odo.`,
       data: { url: `/alarm/${address}` },
       color: '#B8321A',
       priority: Notifications.AndroidNotificationPriority.MAX,
