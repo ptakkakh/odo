@@ -232,13 +232,6 @@ Release APK: set the four `SNITCHWORD_*` variables from `.env.example`, then
 | `fixtures` | Sample wallet balances |
 | `.github` | CI, tag-based releases and Dependabot |
 
-## Business
-
-Free: one funded canary per Seeker (SGT), plus Check and the rescue plan. Paid: extra
-canaries and family seats. The registry of addresses that took canaries becomes a
-pre-send warning feed (`GET /v1/address/{addr}`) that wallets can query. It contains only
-our own facts, no CoinGecko-derived numbers.
-
 ## License
 
 [MIT](LICENSE). Not financial advice. Token data by CoinGecko API.
