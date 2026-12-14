@@ -1,4 +1,4 @@
-<p align="center"><img src="apps/mobile/assets/images/icon.png" width="80" alt="Odo"></p>
+<p align="center"><img src="docs/images/icon.svg" width="80" alt="Odo"></p>
 <h1 align="center">Odo</h1>
 <p align="center"><b>English</b> · <a href="README.pl.md">Polski</a></p>
 <p align="center"><b>An early warning for your Solana wallet.</b><br>
@@ -7,9 +7,16 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
   <a href="#try-the-devnet-rehearsal">Try the rehearsal</a> ·
   <a href="#how-coingecko-api-is-used">CoinGecko data</a> ·
   <a href="#how-solana-mobile-is-used">Solana Mobile</a> ·
-  <a href="#proof">On-chain proof</a> ·
+  <a href="#what-it-did-on-devnet">On-chain proof</a> ·
   <a href="#run-it-locally">Run it locally</a> ·
   <a href="https://github.com/ptakkakh/odo/releases">Releases</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Solana-Devnet-FFD128?style=for-the-badge" alt="Solana Devnet">
+  <img src="https://img.shields.io/badge/Android-Expo-FFD128?style=for-the-badge" alt="Android with Expo">
+  <a href="https://www.coingecko.com/en/api"><img src="https://img.shields.io/badge/Data-CoinGecko%20API-FFD128?style=for-the-badge" alt="CoinGecko API"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-FFD128?style=for-the-badge" alt="MIT License"></a>
 </p>
 
 ## Try the Devnet rehearsal
@@ -19,33 +26,38 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
 3. Start the demo. The Worker funds a test decoy on Devnet, then signs a transaction with it so Odo can show the alert.
 4. Open **Review rehearsal plan**. The balances are read-only CoinGecko data from a sample Mainnet address. Confirming the rehearsal transfers Devnet SOL to the demo safe wallet.
 
-## Repository layout
+## What it did on Devnet
 
-| Path | Contents |
-| --- | --- |
-| `apps/mobile` | Android app, onboarding, monitoring and rescue flow |
-| `services/worker` | API, funding and transaction monitoring |
-| `fixtures` | Sample wallet balances |
-| `.github` | CI, tag-based releases and Dependabot |
+Live table: `GET https://snitchword-worker.tellslip-worker.workers.dev/v1/proof`
 
-## What Odo can't do
+| No. | Network | Event | Signature | Detected after |
+|---|---|---|---|---|
+| 0001 | devnet | demo canary used | [`35VCE7Ly…Ncb6KBqa`](https://solscan.io/tx/35VCE7LysThakFgo2QZvJRD7nMkVLtNoXFbzEAibg4mpuRSJ9zDRhiwQbhcUbgaXYu1SXSi9VZEg4b8rNcb6KBqa?cluster=devnet) | 3 s after block time |
 
-- **It can't stop an attack that takes everything at once.** If an infostealer empties
-  every wallet in the same second, or you type your real phrase into a phishing site,
-  Odo won't stop it.
-- **It can't catch a thief who skips the bait.** A thief who recognizes the canary and
-  never touches it never sets off the alarm.
-- **It only rescues if your real phrase was in the same place.** If the real phrase was
-  never where the canary was, there is nothing to evacuate. You still learn which hiding
-  spot leaked.
-- **Alarms need the app open until push is set up.** Without push credentials, the alarm
-  reaches you only while the app is open (polling every 3 s); the server keeps watching
-  either way. The push path is wired (FCM HTTP v1, a high-importance channel, lock-screen
-  visible). This build ships without Firebase credentials.
-- **CoinGecko doesn't index native SOL transfers.** Taker profiles count SPL transfers
-  only, which is why canaries hold SKR.
+Method: `detectSeconds = detectedAt − blockTime`, where detectedAt is when the Worker
+classified the transaction.
 
-## The problem, the insight, how it works
+**Verify without trusting this README:**
+
+```bash
+curl -s https://api.devnet.solana.com -H 'content-type: application/json' -d \
+ '{"jsonrpc":"2.0","id":1,"method":"getTransaction","params":["35VCE7LysThakFgo2QZvJRD7nMkVLtNoXFbzEAibg4mpuRSJ9zDRhiwQbhcUbgaXYu1SXSi9VZEg4b8rNcb6KBqa",{"maxSupportedTransactionVersion":0}]}' \
+ | jq '.result.transaction.message.accountKeys[0], .result.blockTime'
+```
+
+The first account key is the canary `3oPHkJap…bUuh3L`, which signed its own theft.
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[Place a decoy backup] --> B[Worker monitors signatures]
+  B --> C[Decoy signs a transaction]
+  C --> D[Odo shows an alert]
+  D --> E[Review the rescue plan]
+  E --> F[Sign in your wallet]
+```
+
 
 **Problem.** People keep seed phrase backups where malware and account takeovers reach them.
 Phrase-reading malware has been downloaded hundreds of thousands of times. Once a thief has
@@ -168,27 +180,6 @@ cd services/worker && npm test     # 14 tests
 cd apps/mobile && npx vitest run   # 20 tests
 ```
 
-## Proof
-
-Live table: `GET https://snitchword-worker.tellslip-worker.workers.dev/v1/proof`
-
-| No. | Network | Event | Signature | Detected after |
-|---|---|---|---|---|
-| 0001 | devnet | demo canary used | [`35VCE7Ly…Ncb6KBqa`](https://solscan.io/tx/35VCE7LysThakFgo2QZvJRD7nMkVLtNoXFbzEAibg4mpuRSJ9zDRhiwQbhcUbgaXYu1SXSi9VZEg4b8rNcb6KBqa?cluster=devnet) | 3 s after block time |
-
-Method: `detectSeconds = detectedAt − blockTime`, where detectedAt is when the Worker
-classified the transaction.
-
-**Verify without trusting this README:**
-
-```bash
-curl -s https://api.devnet.solana.com -H 'content-type: application/json' -d \
- '{"jsonrpc":"2.0","id":1,"method":"getTransaction","params":["35VCE7LysThakFgo2QZvJRD7nMkVLtNoXFbzEAibg4mpuRSJ9zDRhiwQbhcUbgaXYu1SXSi9VZEg4b8rNcb6KBqa",{"maxSupportedTransactionVersion":0}]}' \
- | jq '.result.transaction.message.accountKeys[0], .result.blockTime'
-```
-
-The first account key is the canary `3oPHkJap…bUuh3L`, which signed its own theft.
-
 ## What is real and what is simplified
 
 | Real | Simplified |
@@ -214,6 +205,32 @@ EXPO_PUBLIC_WORKER_URL=http://10.0.2.2:8787 npx expo run:android
 Release APK: set the four `SNITCHWORD_*` variables from `.env.example`, then
 `npx expo prebuild -p android` and
 `cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64`.
+
+## Limitations
+
+- **It can't stop an attack that takes everything at once.** If an infostealer empties
+  every wallet in the same second, or you type your real phrase into a phishing site,
+  Odo won't stop it.
+- **It can't catch a thief who skips the bait.** A thief who recognizes the canary and
+  never touches it never sets off the alarm.
+- **It only rescues if your real phrase was in the same place.** If the real phrase was
+  never where the canary was, there is nothing to evacuate. You still learn which hiding
+  spot leaked.
+- **Alarms need the app open until push is set up.** Without push credentials, the alarm
+  reaches you only while the app is open (polling every 3 s); the server keeps watching
+  either way. The push path is wired (FCM HTTP v1, a high-importance channel, lock-screen
+  visible). This build ships without Firebase credentials.
+- **CoinGecko doesn't index native SOL transfers.** Taker profiles count SPL transfers
+  only, which is why canaries hold SKR.
+
+## Repository
+
+| Path | Contents |
+| --- | --- |
+| `apps/mobile` | Android app, onboarding, monitoring and rescue flow |
+| `services/worker` | API, funding and transaction monitoring |
+| `fixtures` | Sample wallet balances |
+| `.github` | CI, tag-based releases and Dependabot |
 
 ## Business
 
