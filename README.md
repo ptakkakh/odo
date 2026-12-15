@@ -21,7 +21,7 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Odo rehearsal walkthrough showing the dashboard, alert, rescue plan and safe wallet." width="100%">
+  <a href="docs/images/demo.gif"><img src="docs/images/demo.webp" alt="Animated Odo rehearsal showing the dashboard, alert and rescue plan on Android." width="100%"></a>
 </p>
 
 ## What it looks like

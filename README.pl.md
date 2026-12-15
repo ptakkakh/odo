@@ -20,7 +20,7 @@ Umieść kopię zapasową portfela-wabika. Odo pokaże alarm po podpisaniu nim t
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Próba Odo przedstawiająca panel, alarm, plan ratunkowy i bezpieczny portfel." width="100%">
+  <a href="docs/images/demo.gif"><img src="docs/images/demo.webp" alt="Animowana próba Odo przedstawiająca panel, alarm i plan ratunkowy na Androidzie." width="100%"></a>
 </p>
 
 ## Jak to wygląda
