@@ -19,19 +19,23 @@ K = W / 854  # every layout value below is in 854x480 units, as in the Airlock f
 OUT_SIZE = (854, 480)
 SW, SH = 277, 599  # screen image, a pixel larger than the shell opening on every side
 SX, SY = 728, 62
-DURATION = 32.4
+SHIFT = 4.3  # the hook runs before the first screen
+DURATION = 41.2
+END_START = 36.4
 
 INK, EYEBROW, BODY = "#161714", "#795600", "#3D413A"
 BEATS = [
-    # start, background panel, label, headline, caption
-    (0.5, 0, "01  Dashboard", "Odo spots\na test alert.", "The dashboard shows which\nmonitored decoy was used."),
-    (5.2, 2, "02  Alert", "See what\ntriggered it.", "Review the affected location and\nopen the rehearsal plan."),
-    (10.0, 1, "03  Rescue plan", "Know what\nwould move.", "CoinGecko data ranks the assets.\nThe rehearsal uses Devnet SOL."),
-    (14.4, 1, "04  Skipped", "Dust stays\nbehind.", "Tokens that cost more to move\nthan they are worth are skipped."),
-    (19.5, 0, "05  Check", "Check before\nyou send.", "Review a Solana wallet or token\nbefore sending funds."),
-    (26.8, 0, "06  Vault", "Pick a safe\nwallet.", "Choose a separate wallet with an\noffline backup as the rescue destination."),
+    # start, background panel, label, headline ("~" dims a line), caption
+    (0.4, 0, None, "A thief tries\nyour decoy.\n~You know first.",
+     "Place a decoy backup. Odo alerts you when\nsomeone signs with it, then plans the rescue\nwith CoinGecko data."),
+    (0.5 + SHIFT, 0, "01  Dashboard", "Odo spots\na test alert.", "The dashboard shows which\nmonitored decoy was used."),
+    (5.2 + SHIFT, 2, "02  Alert", "See what\ntriggered it.", "Review the affected location and\nopen the rehearsal plan."),
+    (10.0 + SHIFT, 1, "03  Rescue plan", "Know what\nwould move.", "CoinGecko data ranks the assets.\nThe rehearsal uses Devnet SOL."),
+    (14.4 + SHIFT, 1, "04  Skipped", "Dust stays\nbehind.", "Tokens that cost more to move\nthan they are worth are skipped."),
+    (19.5 + SHIFT, 0, "05  Check", "Check before\nyou send.", "Review a Solana wallet or token\nbefore sending funds."),
+    (26.8 + SHIFT, 0, "06  Vault", "Pick a safe\nwallet.", "Choose a separate wallet with an\noffline backup as the rescue destination."),
 ]
-EXIT_AT = 31.0  # text and phone leave, so the loop restarts on the empty first frame
+EXIT_AT = 31.0 + SHIFT  # text and phone leave, so the loop restarts on the empty first frame
 
 
 def ease_out(u):
@@ -122,32 +126,86 @@ def font(path, size, axes):
 
 
 def text_layers(fonts):
-    """Per beat, every text element as its own RGBA layer plus its resting y."""
+    """Per beat, every text element as its own RGBA layer: (pixels, x, y, extra delay)."""
     heading, eyebrow, body = fonts
     beats = []
     for _, _, label, title, caption in BEATS:
         lines = title.split("\n")
         captions = caption.split("\n")
-        total = 16 + 14 + 46 * len(lines) + 18 + 19 * len(captions)
+        total = (30 if label else 0) + 46 * len(lines) + 18 + 19 * len(captions)
         y = 240 - total / 2
         items = []
 
-        def add(text, face, fill, top):
+        def add(text, face, fill, top, delay=0.0):
             layer = Image.new("RGBA", (int(560 * K), int(60 * K)), (0, 0, 0, 0))
             ImageDraw.Draw(layer).text((0, 0), text, font=face, fill=fill)
-            items.append((np.array(layer), 66 * K, top * K))
+            items.append((np.array(layer), 66 * K, top * K, delay))
 
-        add(label, eyebrow, EYEBROW, y)
-        y += 30
+        if label:
+            add(label, eyebrow, EYEBROW, y)
+            y += 30
         for line in lines:
-            add(line, heading, INK, y)
+            dim = line.startswith("~")
+            add(line.lstrip("~"), heading, "#B48F3C" if dim else INK, y, 1.5 if dim else 0.0)
             y += 46
         y += 18 - 2
         for line in captions:
-            add(line, body, BODY, y)
+            add(line, body, BODY, y, 0.5 if not label else 0.0)
             y += 19
         beats.append(items)
     return beats
+
+
+def rounded(image, radius_ratio=0.22):
+    """The launcher icon ships square; round it the way Android shows it."""
+    scale = 4
+    mask = Image.new("L", (image.width * scale, image.height * scale), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, image.width * scale - 1, image.height * scale - 1), radius=image.width * scale * radius_ratio, fill=255
+    )
+    image = image.copy()
+    image.putalpha(mask.resize(image.size, Image.Resampling.LANCZOS))
+    return image
+
+
+def end_layers(root, fonts_dir):
+    """Closing card: icon, wordmark, tagline and address, centred like the Airlock outro."""
+    def centred(text, face, fill, top):
+        probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+        width = int(probe.textlength(text, font=face)) + 8
+        layer = Image.new("RGBA", (width, int(face.size * 1.5)), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).text((4, 0), text, font=face, fill=fill)
+        return np.array(layer), W / 2 - width / 2, top
+
+    icon = Image.open(root / "apps/mobile/assets/images/icon.png").convert("RGBA").resize((150, 150), Image.Resampling.LANCZOS)
+    icon = rounded(icon)
+    items = [(np.array(icon), W / 2 - 75, 150, 0.0)]
+    items.append((*centred("Odo", font(fonts_dir / "Archivo.ttf", 46, [800, 112]), INK, 322), 0.12))
+    items.append((*centred("An early warning for your Solana wallet \u00b7 Powered by CoinGecko API", font(fonts_dir / "HankenGrotesk.ttf", 15, [500]), BODY, 410), 0.24))
+    items.append((*centred("github.com/ptakkakh/odo", font(fonts_dir / "HankenGrotesk.ttf", 14, [650]), EYEBROW, 450), 0.36))
+    return items
+
+
+def build_hero(root):
+    """The perch scene as a framed print: the bird on its perch, then the feather after the theft."""
+    scene = Image.open(root / "apps/mobile/assets/images/perch.png").convert("RGB")
+    size = scene.height
+    card, margin = 500, 30
+    mask = Image.new("L", (card * 4, card * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, card * 4 - 1, card * 4 - 1), radius=36 * 4, fill=255)
+    mask = mask.resize((card, card), Image.Resampling.LANCZOS)
+    shadow = Image.new("RGBA", (card + 2 * margin, card + 2 * margin), (0, 0, 0, 0))
+    shadow.paste((70, 45, 0, 90), (margin, margin + 16), mask)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(20))
+    variants = []
+    for index in (0, 2):
+        panel = scene.crop((index * size, 0, (index + 1) * size, size)).resize((card - 12, card - 12), Image.Resampling.LANCZOS)
+        face = Image.new("RGB", (card, card), (255, 248, 228))
+        face.paste(panel, (6, 6))
+        base = shadow.copy()
+        base.paste(face.convert("RGBA"), (margin, margin), mask)
+        variants.append(np.array(base))
+    return variants
 
 
 def blend_rgba(canvas, layer, x, y, alpha):
@@ -324,10 +382,12 @@ def render(captures, root, fonts_dir, only=None):
     )
     mark = Image.new("RGBA", (int(260 * K), int(40 * K)), (0, 0, 0, 0))
     icon = Image.open(root / "apps/mobile/assets/images/icon.png").convert("RGBA").resize((round(28 * K), round(28 * K)), Image.Resampling.LANCZOS)
-    mark.paste(icon, (0, round(2 * K)))
+    mark.alpha_composite(rounded(icon), (0, round(2 * K)))
     ImageDraw.Draw(mark).text((round(37 * K), round(2 * K)), "Odo", font=font(fonts_dir / "Archivo.ttf", 19, [800, 112]), fill=INK)
     mark = np.array(mark)
     screens = Screens(captures)
+    hero = build_hero(root)
+    outro = end_layers(root, fonts_dir)
 
     starts = [b[0] for b in BEATS]
     frames = []
@@ -344,8 +404,20 @@ def render(captures, root, fonts_dir, only=None):
             bg = bg * (1 - u) + pan(backdrops[BEATS[0][1]], t) * u
         canvas = bg * (1 - fade) + np.array([255, 246, 220], np.float32) * fade
         bob = np.sin(t * 0.55) * 7
-        blend_rgba(canvas, prop, 960 + bob * 0.4, 470 + bob, 1.0)
-        blend_rgba(canvas, mark, 66 * K, 25 * K, 1.0)
+        loop_out = ease_io((t - (DURATION - 0.8)) / 0.7)
+        prop_in = ease_io((t - (SHIFT - 0.2)) / 0.8) * (1 - loop_out)
+        blend_rgba(canvas, prop, 960 + bob * 0.4, 470 + bob, prop_in)
+        mark_alpha = 1.0 if t < END_START - 0.3 else loop_out
+        blend_rgba(canvas, mark, 66 * K, 25 * K, mark_alpha)
+
+        # hook: the framed perch scene, bird first, then only the feather
+        hero_in = ease_out((t - 0.3) / 0.9)
+        hero_out = ease_io((t - (SHIFT - 0.5)) / 0.6)
+        if hero_in > 0 and hero_out < 1:
+            swap = ease_io((t - 2.3) / 0.9)
+            card = hero[0] * (1 - swap) + hero[1] * swap
+            card[..., 3] = hero[0][..., 3]
+            blend_rgba(canvas, card.astype(np.uint8), 660, 80 + (1 - hero_in) * 40 + hero_out * 26, hero_in * (1 - hero_out))
 
         # headlines: each line rises in on its own beat, then blurs out
         for i, items in enumerate(layers):
@@ -355,19 +427,24 @@ def render(captures, root, fonts_dir, only=None):
                 continue
             exit_u = min(max((t - (end - 0.4)) / 0.4, 0.0), 1.0)
             buffer = np.zeros((H, 700, 4), np.float32)
-            for n, (layer, x, y) in enumerate(items):
-                u = ease_out((t - begin - 0.1 * n) / 0.55)
+            for n, (layer, x, y, delay) in enumerate(items):
+                u = ease_out((t - begin - 0.1 * n - delay) / 0.55)
                 stamp(buffer, layer, x, y + (1 - u) * 14 * K, u)
             if exit_u > 0:
                 buffer = cv2.GaussianBlur(buffer, (0, 0), exit_u * 9 * K) * (1 - exit_u)
             canvas[:, :700] = canvas[:, :700] * (1 - buffer[..., 3:4]) + buffer[..., :3]
 
+        # outro card
+        for layer, x, y, delay in outro:
+            u = ease_out((t - END_START - delay) / 0.6)
+            blend_rgba(canvas, layer, x, y + (1 - u) * 14, u * (1 - loop_out))
+
         # phone: slides up on the first beat, leaves at the end
-        enter = ease_out((t - (BEATS[0][0] + 0.6)) / 0.9)
+        enter = ease_out((t - (BEATS[1][0] + 0.6)) / 0.9)
         presence = enter * (1 - ease_io((t - EXIT_AT) / 0.7))
         if presence > 0.002:
             rise = (1 - enter) * 60 * K + ease_io((t - EXIT_AT) / 0.7) * 40 * K
-            screen = screens.finish(screen_at(t, screens))
+            screen = screens.finish(screen_at(t - SHIFT, screens))
             frame = canvas.copy()
             top = int(round(SY + rise))
             y0, y1 = max(top, 0), min(top + SH, H)
@@ -405,13 +482,13 @@ def write(frames, output):
     unique[0].save(
         output / "demo.webp", save_all=True, append_images=unique[1:], duration=spans, loop=0, quality=86, method=5
     )
-    # The GIF is a lighter copy: 15 fps, one shared palette, no dithering (the full film is the WebP).
+    # The GIF is a lighter copy: 640x360, 15 fps, one shared palette (the full film is the WebP).
     step = 2
-    picked = frames[::step]
+    picked = [frame.resize((640, 360), Image.Resampling.LANCZOS) for frame in frames[::step]]
     sample = [picked[i] for i in range(0, len(picked), 12)]
-    sheet = Image.new("RGB", (OUT_SIZE[0], OUT_SIZE[1] * len(sample)))
+    sheet = Image.new("RGB", (640, 360 * len(sample)))
     for row, frame in enumerate(sample):
-        sheet.paste(frame, (0, OUT_SIZE[1] * row))
+        sheet.paste(frame, (0, 360 * row))
     palette = sheet.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     gif, gif_spans, last = [], [], None
     for frame in picked:
@@ -419,7 +496,7 @@ def write(frames, output):
         if last is not None and np.array_equal(data, last):
             gif_spans[-1] += step * 1000 // FPS
             continue
-        gif.append(frame.quantize(palette=palette, dither=Image.Dither.NONE))
+        gif.append(frame.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG))
         gif_spans.append(step * 1000 // FPS)
         last = data
     gif_spans = [round(span / 10) * 10 for span in gif_spans]
