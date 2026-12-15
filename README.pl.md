@@ -19,7 +19,30 @@ Umieść kopię zapasową portfela-wabika. Odo pokaże alarm po podpisaniu nim t
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-FFD128?style=for-the-badge" alt="Licencja MIT"></a>
 </p>
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Próba Odo przedstawiająca panel, alarm, plan ratunkowy i bezpieczny portfel." width="100%">
+</p>
+
 ## Jak to wygląda
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/home.webp" alt="Panel główny"></td>
+    <td width="50%"><img src="docs/images/alert.webp" alt="Alarm"></td>
+  </tr>
+  <tr>
+    <td><b>Panel główny.</b> Zobacz, które monitorowane wabiki zostały użyte.</td>
+    <td><b>Alarm.</b> Sprawdź alarm i przejdź do planu próbnego.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/plan.webp" alt="Plan ratunkowy"></td>
+    <td width="50%"><img src="docs/images/vault.webp" alt="Bezpieczny portfel"></td>
+  </tr>
+  <tr>
+    <td><b>Plan ratunkowy.</b> Sprawdź, które aktywa plan przeniósłby jako pierwsze.</td>
+    <td><b>Bezpieczny portfel.</b> Zweryfikuj zapisany adres docelowy.</td>
+  </tr>
+</table>
 
 1. Zbuduj aplikację Android według [instrukcji lokalnego uruchomienia](README.md#run-it-locally).
 2. Na emulatorze podłącz Fake Wallet, a w menu Odo wybierz **Try the demo**.

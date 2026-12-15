@@ -20,7 +20,30 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-FFD128?style=for-the-badge" alt="MIT License"></a>
 </p>
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Odo rehearsal walkthrough showing the dashboard, alert, rescue plan and safe wallet." width="100%">
+</p>
+
 ## What it looks like
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/home.webp" alt="Dashboard"></td>
+    <td width="50%"><img src="docs/images/alert.webp" alt="Alert"></td>
+  </tr>
+  <tr>
+    <td><b>Dashboard.</b> See which monitored decoys were used.</td>
+    <td><b>Alert.</b> Review the alert and open the rehearsal plan.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/plan.webp" alt="Rescue plan"></td>
+    <td width="50%"><img src="docs/images/vault.webp" alt="Safe wallet"></td>
+  </tr>
+  <tr>
+    <td><b>Rescue plan.</b> See which assets the plan would move first.</td>
+    <td><b>Safe wallet.</b> Verify the saved rescue destination.</td>
+  </tr>
+</table>
 
 1. Build the Android app locally and open it on a device with a Mobile Wallet Adapter wallet. On an emulator, use [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet).
 2. Choose **Try the demo** in the menu and connect the test wallet.
