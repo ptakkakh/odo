@@ -79,7 +79,7 @@ export default function PlanScreen() {
     setBusy(true)
     const t0 = Date.now()
     try {
-      const from = w.address ?? (await w.connect())
+      const from = drill ? await w.ensureCluster() : (w.address ?? (await w.connect()))
       const dest = destinationFor(vault?.address ?? null, undefined, from)
       if (drill) {
         await judgeFaucet(from)

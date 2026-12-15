@@ -6,9 +6,10 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
 <p align="center">
   <a href="#what-it-looks-like">Try the rehearsal</a> ·
   <a href="#how-coingecko-api-is-used">CoinGecko data</a> ·
-  <a href="#how-solana-is-used">Solana Mobile</a> ·
+  <a href="#how-solana-mobile-is-used">Solana Mobile</a> ·
   <a href="#how-odo-decides">Decision rules</a> ·
   <a href="#what-it-did-on-devnet">On-chain proof</a> ·
+  <a href="#install-the-android-app">Install the APK</a> ·
   <a href="#run-it-locally">Run it locally</a> ·
   <a href="https://github.com/ptakkakh/odo/releases">Releases</a>
 </p>
@@ -23,6 +24,15 @@ Place a decoy backup. Get an alert when someone signs with it. Review a rescue p
 <p align="center">
   <a href="docs/images/demo.gif"><img src="docs/images/demo.webp" alt="Animated Odo rehearsal showing the dashboard, alert, rescue plan, address check and safe wallet on Android." width="100%"></a>
 </p>
+
+## Install the Android app
+
+1. Download [`odo-v0.1.0.apk`](https://github.com/ptakkakh/odo/releases/download/v0.1.0/odo-v0.1.0.apk) from the [release page](https://github.com/ptakkakh/odo/releases/tag/v0.1.0) (about 85 MB, release build, no dev server needed). The SHA-256 is on the release page.
+2. Install it on a Solana Mobile Seeker, an Android phone or an Android emulator (allow installs from this source if asked).
+3. Odo works with any Mobile Wallet Adapter wallet. On an emulator, install the [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter) first.
+4. Open Odo, choose **Connect with Seeker**, authorize in the wallet, then **Try the demo** (Devnet, test funds only). The demo raises a test alert, opens a rescue plan built from CoinGecko data and signs a rehearsal evacuation to a demo safe wallet.
+
+On a slow emulator, approve the signing request in the wallet within about 30 seconds of pressing and holding the button; if the first attempt reports a stale blockhash or a network error, hold again.
 
 ## What it looks like
 
@@ -143,7 +153,7 @@ CoinGecko-derived numbers are shown live in the app only. The public registry fe
 balance changes. Indexing delay is undocumented. Responses captured on 12 Dec 2026 are in
 `fixtures/`.
 
-## How Solana is used
+## How Solana Mobile is used
 
 | Piece | Where | What it does |
 |---|---|---|

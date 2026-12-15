@@ -65,7 +65,7 @@ Umieść kopię zapasową portfela-wabika. Odo pokaże alarm po podpisaniu nim t
 
 [CoinGecko API](README.md#how-coingecko-api-is-used) dostarcza dane o saldach, cenach i aktywności adresów.
 
-## Jak używamy Solany
+## Jak używamy Solana Mobile
 
 Worker sprawdza podpisy transakcji przez Solana RPC. Aplikacja korzysta z Mobile Wallet Adapter do połączenia z portfelem oraz podpisania wiadomości i transferu.
 
